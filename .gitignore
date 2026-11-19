@@ -1,0 +1,10 @@
+# Machine-specific (Android SDK path)
+local.properties
+
+# Gradle / Kotlin caches
+.gradle/
+.kotlin/
+
+# Build outputs
+build/
+app/build/

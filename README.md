@@ -1,0 +1,56 @@
+# Android Version
+
+A tiny Android app (Material 3 Expressive, Jetpack Compose) that does exactly one thing:
+shows the exact installed Android version with the build number underneath.
+
+Examples of what it displays:
+
+| Device build | Shows |
+|---|---|
+| `DP11.261030.003` (API 37, QPR3 beta) | **Android 17 QPR 3 Beta 4** / `DP11.261030.003` |
+| `CP41.260717.006` (QPR2 beta) | **Android 17 QPR 2 Beta 2** / build id |
+| `CP4A.261105.040.A1` (QPR2 stable) | **Android 17 QPR 2** / build id |
+| `CP3A.261005.005` (QPR1 stable) | **Android 17 QPR 1** / build id |
+| Stable API 36 | **Android 16 Baklava** / build id |
+| API 29 | **Android 10** / build id |
+| API 28 | **Android 9 Pie** / build id |
+
+Exact QPR/beta labels come from the OS itself (`Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY`,
+i.e. `ro.build.version.release_or_preview_display`, API 36+) whenever the device provides it;
+otherwise they are derived from the build ID (`CP<n>A` = QPR n-2 stable, `CP<n><d>` / `DP<n>` /
+`BP<n>` = beta series, plus an exact known-build table). Every Android version from 1.0 (API 1)
+through 17 Cinnamon Bun (API 37) is covered, including dessert and preview codenames.
+
+## Build
+
+```bash
+gradle :app:assembleRelease        # signed release APK
+gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
+```
+
+Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
+material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
+
+Signed release APK: `Android-Version-1.3.apk` (keystore: `app/keystore.jks`).
+
+## Checking for a system update
+
+Android does **not** expose "is an OS update available?" to third-party apps — the
+update check is done by the privileged system updater, so an app cannot query it.
+What the app does instead: the **"Check for system update"** button deep-links straight
+to `Settings > System > System update` (`android.settings.SYSTEM_UPDATE_SETTINGS`,
+falling back to device info / main settings on OEMs without that screen), where the
+real check happens.
+
+## How it knows about new versions
+
+It mostly doesn't need to be updated — the OS reports the installed version authoritatively:
+
+- `Build.VERSION.RELEASE` / `SDK_INT` → major version number (a future "Android 18" shows correctly with zero app changes)
+- `Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY` (API 36+) → exact beta label, e.g. "17 QPR3 Beta 4"
+- `Build.VERSION.SDK_INT_FULL` (API 37+, `VERSION_CODES_FULL` encoding, e.g. 3700002 = 37.2) → exact QPR number on stable QPR builds
+- `Build.DISPLAY` / `Build.ID` → exact build number; `SECURITY_PATCH` → patch date
+
+The embedded tables only add marketing names (desserts/codenames, known build labels). Optionally
+the app could also poll a public feed (endoflife.date API, apilevels.com, Wikipedia) to learn new
+codenames without an app update — not included by default (no network permission needed).
