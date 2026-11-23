@@ -14,6 +14,7 @@ import androidx.annotation.ColorRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -67,8 +69,10 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kotlinx.coroutines.launch
@@ -277,6 +281,32 @@ fun VersionScreen(info: DeviceInfo) {
                     items(VersionCatalog.ALL_RELEASES.reversed()) { rel ->
                         val isCurrent = current != null && rel.minApi == current.minApi
                         ListItem(
+                            leadingContent = {
+                                // Per-version "logo": dessert glyph for 1.5–9,
+                                // big version number for 10+, robot for 1.0/1.1 —
+                                // on the version's brand color
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color(rel.brandColor),
+                                    contentColor = Color.White,
+                                    modifier = Modifier.size(44.dp),
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.fillMaxSize(),
+                                    ) {
+                                        if (rel.emoji.isNotEmpty()) {
+                                            Text(rel.emoji, fontSize = 22.sp)
+                                        } else {
+                                            Text(
+                                                rel.number,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
+                                }
+                            },
                             headlineContent = { Text(rel.name) },
                             supportingContent = {
                                 Text("API ${rel.minApi}${if (rel.maxApi > rel.minApi) "–${rel.maxApi}" else ""} · ${rel.year}")

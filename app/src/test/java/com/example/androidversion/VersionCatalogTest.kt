@@ -2,6 +2,7 @@ package com.example.androidversion
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VersionCatalogTest {
@@ -205,5 +206,28 @@ class VersionCatalogTest {
     fun `history api ranges`() {
         assertEquals(16..18, VersionCatalog.currentRelease(17)?.let { it.minApi..it.maxApi })
         assertEquals(37..99, VersionCatalog.currentRelease(40)?.let { it.minApi..it.maxApi })
+    }
+
+    // --- 5. Per-version logo badges ---
+
+    @Test
+    fun `every release has a brand color and badge content`() {
+        for (r in VersionCatalog.ALL_RELEASES) {
+            assertTrue("${r.name}: missing brand color", r.brandColor != 0L)
+            if (r.minApi >= 29) {
+                assertTrue("${r.name}: numbered badge expected", r.number.all { it.isDigit() })
+                assertEquals("", r.emoji)
+            } else {
+                assertTrue("${r.name}: dessert/robot glyph expected", r.emoji.isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun `badge numbers`() {
+        assertEquals("10", VersionCatalog.currentRelease(29)?.number)
+        assertEquals("17", VersionCatalog.currentRelease(37)?.number)
+        assertEquals("🍫", VersionCatalog.currentRelease(19)?.emoji)
+        assertEquals("🥧", VersionCatalog.currentRelease(28)?.emoji)
     }
 }

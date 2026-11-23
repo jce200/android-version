@@ -31,7 +31,18 @@ gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.5.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.6.apk` (keystore: `app/keystore.jks`).
+
+## v1.6 — per-version logos in the History sheet
+
+Every Android release has official branding, and the History sheet now shows a badge for each:
+
+- **1.0 / 1.1** — the original green robot 🤖 on Android green
+- **1.5 Cupcake → 9 Pie** — dessert glyph (🧁🍩🥐🍦🍪🍯🥪🫘🍫🍭🍥🍮⚫🥧) on the statue's brand color
+- **10 → 17** — the big version number on the numbered-wordmark brand color
+
+(The real statue/wordmark artwork is Google's copyrighted material and too heavy to embed, so the
+badges are stylized look-alikes; colors approximate the official ones. See `VersionCatalog.ALL_RELEASES`.)
 
 ## v1.5 — original Android logo & color
 
