@@ -1,6 +1,7 @@
 package com.example.androidversion
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class VersionCatalogTest {
@@ -179,5 +180,30 @@ class VersionCatalogTest {
         assertEquals("Beta 12", VersionCatalog.buildLabel("BP12.250103.004"))
         assertEquals("Developer Preview 1", VersionCatalog.buildLabel("DP1.260101.001"))
         assertEquals("", VersionCatalog.buildLabel("UP1A.231005.007"))
+    }
+
+    // --- 4. Version history table ---
+
+    @Test
+    fun `history covers every api level 1 through 37`() {
+        for (api in 1..37) {
+            assertNotNull("no history entry for API $api", VersionCatalog.currentRelease(api))
+        }
+    }
+
+    @Test
+    fun `history entry names`() {
+        assertEquals("Android 1.0", VersionCatalog.currentRelease(1)?.name)
+        assertEquals("Android 9 Pie", VersionCatalog.currentRelease(28)?.name)
+        assertEquals("Android 10", VersionCatalog.currentRelease(29)?.name)
+        assertEquals("Android 16 Baklava", VersionCatalog.currentRelease(36)?.name)
+        assertEquals("Android 17 Cinnamon Bun", VersionCatalog.currentRelease(37)?.name)
+        assertEquals("Android 17 Cinnamon Bun", VersionCatalog.currentRelease(38)?.name)
+    }
+
+    @Test
+    fun `history api ranges`() {
+        assertEquals(16..18, VersionCatalog.currentRelease(17)?.let { it.minApi..it.maxApi })
+        assertEquals(37..99, VersionCatalog.currentRelease(40)?.let { it.minApi..it.maxApi })
     }
 }

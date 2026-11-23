@@ -16,6 +16,48 @@ package com.example.androidversion
  */
 object VersionCatalog {
 
+    /** One row in the "every Android version" history list. */
+    data class AndroidRelease(
+        val minApi: Int,
+        val maxApi: Int,
+        val name: String,
+        val year: Int,
+    )
+
+    /** Every Android release from 1.0 (API 1) through 17 Cinnamon Bun (API 37+). */
+    val ALL_RELEASES: List<AndroidRelease> = listOf(
+        AndroidRelease(1, 1, "Android 1.0", 2008),
+        AndroidRelease(2, 2, "Android 1.1", 2009),
+        AndroidRelease(3, 3, "Android 1.5 Cupcake", 2009),
+        AndroidRelease(4, 4, "Android 1.6 Donut", 2009),
+        AndroidRelease(5, 7, "Android 2.0–2.1 Eclair", 2009),
+        AndroidRelease(8, 8, "Android 2.2 Froyo", 2010),
+        AndroidRelease(9, 10, "Android 2.3 Gingerbread", 2010),
+        AndroidRelease(11, 13, "Android 3.0–3.2 Honeycomb", 2011),
+        AndroidRelease(14, 15, "Android 4.0 Ice Cream Sandwich", 2011),
+        AndroidRelease(16, 18, "Android 4.1–4.3 Jelly Bean", 2012),
+        AndroidRelease(19, 19, "Android 4.4 KitKat", 2013),
+        AndroidRelease(20, 20, "Android 4.4W KitKat Wear", 2014),
+        AndroidRelease(21, 22, "Android 5.0–5.1 Lollipop", 2014),
+        AndroidRelease(23, 23, "Android 6.0 Marshmallow", 2015),
+        AndroidRelease(24, 25, "Android 7.0–7.1 Nougat", 2016),
+        AndroidRelease(26, 27, "Android 8.0–8.1 Oreo", 2017),
+        AndroidRelease(28, 28, "Android 9 Pie", 2018),
+        AndroidRelease(29, 29, "Android 10", 2019),
+        AndroidRelease(30, 30, "Android 11", 2020),
+        AndroidRelease(31, 31, "Android 12", 2021),
+        AndroidRelease(32, 32, "Android 12L", 2022),
+        AndroidRelease(33, 33, "Android 13", 2022),
+        AndroidRelease(34, 34, "Android 14", 2023),
+        AndroidRelease(35, 35, "Android 15 Vanilla Ice Cream", 2024),
+        AndroidRelease(36, 36, "Android 16 Baklava", 2025),
+        AndroidRelease(37, 99, "Android 17 Cinnamon Bun", 2026),
+    )
+
+    /** The history entry containing [apiLevel], or null if outside the table. */
+    fun currentRelease(apiLevel: Int): AndroidRelease? =
+        ALL_RELEASES.firstOrNull { apiLevel in it.minApi..it.maxApi }
+
     /** Marketing dessert / release name per API level (empty string = plain number). */
     private fun nameForApi(apiLevel: Int): String = when (apiLevel) {
         1, 2 -> ""

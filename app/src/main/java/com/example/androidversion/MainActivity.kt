@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
 package com.example.androidversion
 
 import android.content.Context
@@ -8,124 +10,148 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.ColorRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val info = DeviceVersion(
-            apiLevel = Build.VERSION.SDK_INT,
-            release = Build.VERSION.RELEASE ?: "",
-            codename = Build.VERSION.CODENAME,
-            buildId = Build.DISPLAY.ifEmpty { Build.ID },
-            previewDisplay = readPreviewDisplay(),
-            sdkMinor = readSdkMinor(),
-            securityPatch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                Build.VERSION.SECURITY_PATCH
-            } else {
-                ""
-            },
-        )
-        setContent { VersionScreen(info) }
+        setContent { VersionScreen(DeviceInfoReader.read()) }
     }
-
-    /**
-     * Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY (ro.build.version.release_or_preview_display,
-     * API 36+). On beta/preview builds the OS sets this to the exact descriptive string shown
-     * in Settings, e.g. "17 QPR3 Beta 4". Read via reflection so older devices don't crash.
-     */
-    private fun readPreviewDisplay(): String? = runCatching {
-        Build.VERSION::class.java.getField("RELEASE_OR_PREVIEW_DISPLAY").get(null) as? String
-    }.getOrNull()
-
-    /**
-     * Minor release number derived from Build.VERSION.SDK_INT_FULL (API 37+,
-     * VERSION_CODES_FULL encoding: 3700002 = API 37.2 = QPR2). SDK_INT stays 37,
-     * so minor = SDK_INT_FULL - SDK_INT * 100000. Read via reflection so older
-     * devices (field absent) simply report 0.
-     */
-    private fun readSdkMinor(): Int = runCatching {
-        val full = Build.VERSION::class.java.getField("SDK_INT_FULL").getInt(null)
-        val minor = full - Build.VERSION.SDK_INT * 100000
-        if (minor in 0..99) minor else 0
-    }.getOrDefault(0)
 }
 
-/** Raw version info read from android.os.Build. */
-data class DeviceVersion(
-    val apiLevel: Int,
-    val release: String,
-    val codename: String,
-    val buildId: String,
-    val previewDisplay: String?,
-    val sdkMinor: Int,
-    val securityPatch: String,
-) {
-    val fullName: String
-        get() = VersionCatalog.fullName(apiLevel, release, codename, buildId, previewDisplay, sdkMinor)
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun VersionScreen(info: DeviceVersion) {
+fun VersionScreen(info: DeviceInfo) {
     val dark = isSystemInDarkTheme()
-    MaterialExpressiveTheme(colorScheme = if (dark) darkColorScheme() else null) {
+    val dynamic = rememberDynamicColorScheme(dark)
+    MaterialExpressiveTheme(colorScheme = dynamic ?: if (dark) darkColorScheme() else null) {
+        val context = LocalContext.current
+        val clipboard = LocalClipboardManager.current
+        val scope = rememberCoroutineScope()
+        val snackbarHostState = remember { SnackbarHostState() }
+        var showDetails by remember { mutableStateOf(false) }
+        var showHistory by remember { mutableStateOf(false) }
+        val detailsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val historySheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+        fun copy(text: String, what: String) {
+            clipboard.setText(AnnotatedString(text))
+            scope.launch { snackbarHostState.showSnackbar("Copied $what") }
+        }
+
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
                     title = { Text("Android Version") },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                    ),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
             },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
         ) { innerPadding ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(innerPadding)
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
             ) {
+                Spacer(Modifier.height(32.dp))
+
+                // Android bot in an expressive cookie shape
+                Surface(
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_bot),
+                        contentDescription = "Android",
+                        modifier = Modifier
+                            .size(84.dp)
+                            .padding(18.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+
+                Spacer(Modifier.height(24.dp))
+
                 Text(
                     text = info.fullName,
                     style = MaterialTheme.typography.displayLarge,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(24.dp))
+
+                Spacer(Modifier.height(20.dp))
+
+                // Build number card — tap to copy
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { copy(info.buildId, "build number") },
                 ) {
                     Text(
                         text = info.buildId,
@@ -134,22 +160,195 @@ fun VersionScreen(info: DeviceVersion) {
                         fontFamily = FontFamily.Monospace,
                     )
                 }
-                Spacer(Modifier.height(20.dp))
+
+                Spacer(Modifier.height(6.dp))
+
+                Text(
+                    "Tap the build number to copy it",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(Modifier.height(16.dp))
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = {}, label = { Text("API ${info.apiLevel}") })
+                    if (info.sdkMinor > 0) {
+                        AssistChip(onClick = {}, label = { Text("QPR ${info.sdkMinor}") })
+                    }
                     if (info.securityPatch.isNotEmpty()) {
-                        AssistChip(
-                            onClick = {},
-                            label = { Text("Security patch ${info.securityPatch}") },
-                        )
+                        AssistChip(onClick = {}, label = { Text(info.securityPatch) })
                     }
                 }
+
                 Spacer(Modifier.height(28.dp))
-                val context = LocalContext.current
-                Button(onClick = { openSystemUpdate(context) }) {
+
+                Button(
+                    onClick = { openSystemUpdate(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text("Check for system update")
                 }
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = { showDetails = true },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Details") }
+                    FilledTonalButton(
+                        onClick = { showHistory = true },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("History") }
+                    FilledTonalButton(
+                        onClick = { share(context, info) },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Share") }
+                }
+
+                Spacer(Modifier.height(24.dp))
             }
+        }
+
+        if (showDetails) {
+            ModalBottomSheet(
+                onDismissRequest = { showDetails = false },
+                sheetState = detailsSheetState,
+            ) {
+                Text(
+                    "Device details",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                Text(
+                    "Tap a row to copy it",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn {
+                    items(info.detailRows) { (label, value) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { copy(value, label.lowercase()) }
+                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(130.dp),
+                            )
+                            Text(
+                                value,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        HorizontalDivider()
+                    }
+                    item { Spacer(Modifier.height(16.dp)) }
+                }
+            }
+        }
+
+        if (showHistory) {
+            val current = VersionCatalog.currentRelease(info.apiLevel)
+            ModalBottomSheet(
+                onDismissRequest = { showHistory = false },
+                sheetState = historySheetState,
+            ) {
+                Text(
+                    "Every Android version",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn {
+                    items(VersionCatalog.ALL_RELEASES.reversed()) { rel ->
+                        val isCurrent = current != null && rel.minApi == current.minApi
+                        ListItem(
+                            headlineContent = { Text(rel.name) },
+                            supportingContent = {
+                                Text("API ${rel.minApi}${if (rel.maxApi > rel.minApi) "–${rel.maxApi}" else ""} · ${rel.year}")
+                            },
+                            trailingContent = if (isCurrent) {
+                                {
+                                    AssistChip(onClick = {}, label = { Text("Installed") })
+                                }
+                            } else null,
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+                    }
+                    item { Spacer(Modifier.height(16.dp)) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Wallpaper ("dynamic") color scheme from the system accent colors, Android 12+.
+ * material3 1.5 no longer ships dynamicLightColorScheme/dynamicDarkColorScheme,
+ * so the standard system-color mapping is applied on top of light/darkColorScheme.
+ */
+@Composable
+private fun rememberDynamicColorScheme(dark: Boolean): ColorScheme? {
+    val context = LocalContext.current
+    return remember(dark) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@remember null
+        fun c(@ColorRes id: Int): Color = Color(ContextCompat.getColor(context, id))
+        if (dark) {
+            darkColorScheme(
+                primary = c(android.R.color.system_accent1_300),
+                onPrimary = c(android.R.color.system_accent1_900),
+                primaryContainer = c(android.R.color.system_accent1_700),
+                onPrimaryContainer = c(android.R.color.system_accent1_100),
+                secondary = c(android.R.color.system_accent2_300),
+                onSecondary = c(android.R.color.system_accent2_900),
+                secondaryContainer = c(android.R.color.system_accent2_700),
+                onSecondaryContainer = c(android.R.color.system_accent2_100),
+                tertiary = c(android.R.color.system_accent3_300),
+                onTertiary = c(android.R.color.system_accent3_900),
+                tertiaryContainer = c(android.R.color.system_accent3_700),
+                onTertiaryContainer = c(android.R.color.system_accent3_100),
+                background = c(android.R.color.system_neutral1_900),
+                onBackground = c(android.R.color.system_neutral1_100),
+                surface = c(android.R.color.system_neutral1_900),
+                onSurface = c(android.R.color.system_neutral1_100),
+                surfaceVariant = c(android.R.color.system_neutral2_800),
+                onSurfaceVariant = c(android.R.color.system_neutral2_300),
+                outline = c(android.R.color.system_neutral2_600),
+            )
+        } else {
+            lightColorScheme(
+                primary = c(android.R.color.system_accent1_600),
+                onPrimary = c(android.R.color.system_accent1_0),
+                primaryContainer = c(android.R.color.system_accent1_100),
+                onPrimaryContainer = c(android.R.color.system_accent1_900),
+                secondary = c(android.R.color.system_accent2_600),
+                onSecondary = c(android.R.color.system_accent2_0),
+                secondaryContainer = c(android.R.color.system_accent2_100),
+                onSecondaryContainer = c(android.R.color.system_accent2_900),
+                tertiary = c(android.R.color.system_accent3_600),
+                onTertiary = c(android.R.color.system_accent3_0),
+                tertiaryContainer = c(android.R.color.system_accent3_100),
+                onTertiaryContainer = c(android.R.color.system_accent3_900),
+                background = c(android.R.color.system_neutral1_10),
+                onBackground = c(android.R.color.system_neutral1_900),
+                surface = c(android.R.color.system_neutral1_10),
+                onSurface = c(android.R.color.system_neutral1_900),
+                surfaceVariant = c(android.R.color.system_neutral2_100),
+                onSurfaceVariant = c(android.R.color.system_neutral2_800),
+                outline = c(android.R.color.system_neutral2_400),
+            )
         }
     }
 }
@@ -170,4 +369,13 @@ private fun openSystemUpdate(context: Context) {
     for (intent in candidates) {
         if (runCatching { context.startActivity(intent) }.isSuccess) return
     }
+}
+
+/** Shares a plain-text summary of the installed Android version. */
+private fun share(context: Context, info: DeviceInfo) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, info.shareText)
+    }
+    runCatching { context.startActivity(Intent.createChooser(send, "Share Android version")) }
 }

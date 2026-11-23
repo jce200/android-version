@@ -31,7 +31,21 @@ gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.3.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.4.apk` (keystore: `app/keystore.jks`).
+
+## v1.4 additions
+
+- **Dynamic wallpaper colors** on Android 12+ (system accent mapping applied on top of the
+  expressive light/dark schemes — material3 1.5 no longer ships `dynamicLightColorScheme`,
+  so it is implemented in `MainActivity.kt`)
+- Android bot icon in an expressive `MaterialShapes.Cookie9Sided` shape
+- **Tap the build number to copy it** (snackbar confirmation)
+- **Details** bottom sheet: fingerprint, kernel (`/proc/version`), baseband, bootloader,
+  board/SoC, build date/type/tags, ABI… every row tap-to-copy
+- **History** bottom sheet: every Android version 1.0 → 17 Cinnamon Bun with year and API
+  range, current one badged "Installed"
+- **Share** button (plain-text summary via ACTION_SEND), QPR chip from `SDK_INT_FULL`
+- Splash screen (`core-splashscreen`) and predictive back enabled
 
 ## Checking for a system update
 
