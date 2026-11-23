@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -119,19 +120,20 @@ fun VersionScreen(info: DeviceInfo) {
             ) {
                 Spacer(Modifier.height(32.dp))
 
-                // Android bot in an expressive cookie shape
+                // Original Android robot on the original Android green badge,
+                // in an expressive cookie shape
                 Surface(
                     shape = MaterialShapes.Cookie9Sided.toShape(),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = colorResource(R.color.android_green),
+                    contentColor = Color.White,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_bot),
                         contentDescription = "Android",
                         modifier = Modifier
-                            .size(84.dp)
-                            .padding(18.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            .size(88.dp)
+                            .padding(16.dp),
+                        tint = Color.White,
                     )
                 }
 

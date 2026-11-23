@@ -31,7 +31,14 @@ gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.4.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.5.apk` (keystore: `app/keystore.jks`).
+
+## v1.5 — original Android logo & color
+
+The layout now shows the **original full-body Android robot** (`res/drawable/ic_bot.xml`,
+drawn as a vector with even-odd eye cutouts) on the **original Android green** `#3DDC84`
+(`@color/android_green`) badge, inside an expressive cookie shape. The launcher icon and
+splash screen use the same mascot + green.
 
 ## v1.4 additions
 
