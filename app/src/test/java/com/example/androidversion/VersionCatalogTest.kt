@@ -216,18 +216,16 @@ class VersionCatalogTest {
             assertTrue("${r.name}: missing brand color", r.brandColor != 0L)
             if (r.minApi >= 29) {
                 assertTrue("${r.name}: numbered badge expected", r.number.all { it.isDigit() })
-                assertEquals("", r.emoji)
-            } else {
-                assertTrue("${r.name}: dessert/robot glyph expected", r.emoji.isNotEmpty())
             }
         }
     }
 
     @Test
-    fun `badge numbers`() {
+    fun `badge numbers and brand colors`() {
         assertEquals("10", VersionCatalog.currentRelease(29)?.number)
         assertEquals("17", VersionCatalog.currentRelease(37)?.number)
-        assertEquals("🍫", VersionCatalog.currentRelease(19)?.emoji)
-        assertEquals("🥧", VersionCatalog.currentRelease(28)?.emoji)
+        assertEquals(0xFFA4C639, VersionCatalog.currentRelease(1)?.brandColor)
+        assertEquals(0xFFD32F2F, VersionCatalog.currentRelease(19)?.brandColor)
+        assertEquals(0xFF00897B, VersionCatalog.currentRelease(28)?.brandColor)
     }
 }

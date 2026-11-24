@@ -11,10 +11,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.ColorRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,11 +37,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -53,7 +51,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,17 +59,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kotlinx.coroutines.launch
@@ -124,22 +121,19 @@ fun VersionScreen(info: DeviceInfo) {
             ) {
                 Spacer(Modifier.height(32.dp))
 
-                // Original Android robot on the original Android green badge,
-                // in an expressive cookie shape
-                Surface(
-                    shape = MaterialShapes.Cookie9Sided.toShape(),
-                    color = colorResource(R.color.android_green),
-                    contentColor = Color.White,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_bot),
-                        contentDescription = "Android",
-                        modifier = Modifier
-                            .size(88.dp)
-                            .padding(16.dp),
-                        tint = Color.White,
-                    )
-                }
+                // Official Android horizontal lockup (wordmark + robot);
+                // the inverted (white) variant is used on dark backgrounds
+                Image(
+                    painter = painterResource(
+                        if (dark) R.drawable.logo_android_wordmark_inverted
+                        else R.drawable.logo_android_wordmark
+                    ),
+                    contentDescription = "Android",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                )
 
                 Spacer(Modifier.height(24.dp))
 
@@ -282,29 +276,20 @@ fun VersionScreen(info: DeviceInfo) {
                         val isCurrent = current != null && rel.minApi == current.minApi
                         ListItem(
                             leadingContent = {
-                                // Per-version "logo": dessert glyph for 1.5–9,
-                                // big version number for 10+, robot for 1.0/1.1 —
-                                // on the version's brand color
+                                // Official Android robot logo on the version's
+                                // brand color badge
                                 Surface(
                                     shape = CircleShape,
                                     color = Color(rel.brandColor),
                                     contentColor = Color.White,
                                     modifier = Modifier.size(44.dp),
                                 ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.fillMaxSize(),
-                                    ) {
-                                        if (rel.emoji.isNotEmpty()) {
-                                            Text(rel.emoji, fontSize = 22.sp)
-                                        } else {
-                                            Text(
-                                                rel.number,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                        }
-                                    }
+                                    Image(
+                                        painter = painterResource(R.drawable.logo_android_bot),
+                                        contentDescription = rel.name,
+                                        colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
+                                        modifier = Modifier.padding(9.dp),
+                                    )
                                 }
                             },
                             headlineContent = { Text(rel.name) },

@@ -6,7 +6,7 @@
 
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_bot</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_android_bot</item>
         <item name="postSplashScreenTheme">@style/Theme.AndroidVersion</item>
     </style>
 </resources>

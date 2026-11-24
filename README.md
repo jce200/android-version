@@ -31,7 +31,16 @@ gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.6.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.7.apk` (keystore: `app/keystore.jks`).
+
+## v1.7 — the real Android logos
+
+The official Android **horizontal lockup** (wordmark + robot) assets are bundled as PNGs
+(`res/drawable/logo_android_wordmark.png` + `_inverted.png` for dark mode, trimmed from the
+original transparent artwork) and shown in the app header; the robot head alone
+(`logo_android_bot.png`) is used as the launcher icon foreground (classic green robot on
+white), splash icon, and as the per-version History badge tinted with each version's brand
+color. The original 2007 Android green `#A4C639` is used for `@color/android_green`.
 
 ## v1.6 — per-version logos in the History sheet
 

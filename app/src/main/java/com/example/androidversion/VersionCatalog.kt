@@ -22,10 +22,9 @@ object VersionCatalog {
         val maxApi: Int,
         val name: String,
         val year: Int,
-        /** Dessert-era badge glyph (emoji), empty for numbered versions. */
-        val emoji: String = "",
-        /** Brand color of the official statue/wordmark, as 0xFFRRGGBB. */
-        val brandColor: Long = 0xFF3DDC84,
+        /** Brand color of the official statue/wordmark, as 0xFFRRGGBB. The official
+         *  Android robot logo (logo_android_bot.png) is tinted with this per version. */
+        val brandColor: Long = 0xFFA4C639,
     ) {
         /** Big version number for numbered releases ("Android 10" -> "10", "12L" -> "12"). */
         val number: String get() = name.removePrefix("Android ").takeWhile { it.isDigit() }
@@ -33,28 +32,28 @@ object VersionCatalog {
 
     /**
      * Every Android release from 1.0 (API 1) through 17 Cinnamon Bun (API 37+).
-     * `emoji`/`brandColor` stylize the official per-version branding: the original
-     * green robot (1.0–1.1), dessert statues (1.5 Cupcake – 9 Pie) and the numbered
-     * wordmarks (10+). Colors approximate the official statue/wordmark colors.
+     * Official branding per release: original green robot (1.0–1.1), dessert statues
+     * (1.5 Cupcake – 9 Pie), numbered wordmarks (10+). `brandColor` approximates the
+     * official statue/wordmark color and is used to tint the logo badge.
      */
     val ALL_RELEASES: List<AndroidRelease> = listOf(
-        AndroidRelease(1, 1, "Android 1.0", 2008, emoji = "🤖", brandColor = 0xFF3DDC84),
-        AndroidRelease(2, 2, "Android 1.1", 2009, emoji = "🤖", brandColor = 0xFF3DDC84),
-        AndroidRelease(3, 3, "Android 1.5 Cupcake", 2009, emoji = "🧁", brandColor = 0xFFD87093),
-        AndroidRelease(4, 4, "Android 1.6 Donut", 2009, emoji = "🍩", brandColor = 0xFFE8A2B4),
-        AndroidRelease(5, 7, "Android 2.0–2.1 Eclair", 2009, emoji = "🥐", brandColor = 0xFF8B5A2B),
-        AndroidRelease(8, 8, "Android 2.2 Froyo", 2010, emoji = "🍦", brandColor = 0xFFF48FB1),
-        AndroidRelease(9, 10, "Android 2.3 Gingerbread", 2010, emoji = "🍪", brandColor = 0xFF8D6E63),
-        AndroidRelease(11, 13, "Android 3.0–3.2 Honeycomb", 2011, emoji = "🍯", brandColor = 0xFFFFC107),
-        AndroidRelease(14, 15, "Android 4.0 Ice Cream Sandwich", 2011, emoji = "🥪", brandColor = 0xFF0288D1),
-        AndroidRelease(16, 18, "Android 4.1–4.3 Jelly Bean", 2012, emoji = "🫘", brandColor = 0xFF66BB6A),
-        AndroidRelease(19, 19, "Android 4.4 KitKat", 2013, emoji = "🍫", brandColor = 0xFFD32F2F),
-        AndroidRelease(20, 20, "Android 4.4W KitKat Wear", 2014, emoji = "🍫", brandColor = 0xFFD32F2F),
-        AndroidRelease(21, 22, "Android 5.0–5.1 Lollipop", 2014, emoji = "🍭", brandColor = 0xFF9C27B0),
-        AndroidRelease(23, 23, "Android 6.0 Marshmallow", 2015, emoji = "🍥", brandColor = 0xFF29B6F6),
-        AndroidRelease(24, 25, "Android 7.0–7.1 Nougat", 2016, emoji = "🍮", brandColor = 0xFF795548),
-        AndroidRelease(26, 27, "Android 8.0–8.1 Oreo", 2017, emoji = "⚫", brandColor = 0xFF424242),
-        AndroidRelease(28, 28, "Android 9 Pie", 2018, emoji = "🥧", brandColor = 0xFF00897B),
+        AndroidRelease(1, 1, "Android 1.0", 2008, brandColor = 0xFFA4C639),
+        AndroidRelease(2, 2, "Android 1.1", 2009, brandColor = 0xFFA4C639),
+        AndroidRelease(3, 3, "Android 1.5 Cupcake", 2009, brandColor = 0xFFD87093),
+        AndroidRelease(4, 4, "Android 1.6 Donut", 2009, brandColor = 0xFFE8A2B4),
+        AndroidRelease(5, 7, "Android 2.0–2.1 Eclair", 2009, brandColor = 0xFF8B5A2B),
+        AndroidRelease(8, 8, "Android 2.2 Froyo", 2010, brandColor = 0xFFF48FB1),
+        AndroidRelease(9, 10, "Android 2.3 Gingerbread", 2010, brandColor = 0xFF8D6E63),
+        AndroidRelease(11, 13, "Android 3.0–3.2 Honeycomb", 2011, brandColor = 0xFFFFC107),
+        AndroidRelease(14, 15, "Android 4.0 Ice Cream Sandwich", 2011, brandColor = 0xFF0288D1),
+        AndroidRelease(16, 18, "Android 4.1–4.3 Jelly Bean", 2012, brandColor = 0xFF66BB6A),
+        AndroidRelease(19, 19, "Android 4.4 KitKat", 2013, brandColor = 0xFFD32F2F),
+        AndroidRelease(20, 20, "Android 4.4W KitKat Wear", 2014, brandColor = 0xFFD32F2F),
+        AndroidRelease(21, 22, "Android 5.0–5.1 Lollipop", 2014, brandColor = 0xFF9C27B0),
+        AndroidRelease(23, 23, "Android 6.0 Marshmallow", 2015, brandColor = 0xFF29B6F6),
+        AndroidRelease(24, 25, "Android 7.0–7.1 Nougat", 2016, brandColor = 0xFF795548),
+        AndroidRelease(26, 27, "Android 8.0–8.1 Oreo", 2017, brandColor = 0xFF424242),
+        AndroidRelease(28, 28, "Android 9 Pie", 2018, brandColor = 0xFF00897B),
         AndroidRelease(29, 29, "Android 10", 2019, brandColor = 0xFF3DDC84),
         AndroidRelease(30, 30, "Android 11", 2020, brandColor = 0xFF4285F4),
         AndroidRelease(31, 31, "Android 12", 2021, brandColor = 0xFF6750A4),
