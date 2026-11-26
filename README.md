@@ -31,7 +31,14 @@ gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.7.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.8.apk` (keystore: `app/keystore.jks`).
+
+## v1.8 — consistent header
+
+"Android" no longer repeats down the screen: the top bar says just **Version**, the official
+wordmark lockup is the only "Android" text, and the headline shows just the version + label
+(e.g. **17 QPR 3 Beta 4**) above the build number. The full name ("Android 17 QPR 3 Beta 4")
+is still in the Details sheet and the Share text.
 
 ## v1.7 — the real Android logos
 

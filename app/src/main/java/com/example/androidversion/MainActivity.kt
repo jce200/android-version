@@ -105,7 +105,7 @@ fun VersionScreen(info: DeviceInfo) {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("Android Version") },
+                    title = { Text("Version") },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
             },
@@ -137,8 +137,10 @@ fun VersionScreen(info: DeviceInfo) {
 
                 Spacer(Modifier.height(24.dp))
 
+                // The wordmark logo above already says "Android", so the headline
+                // shows just the version + label (e.g. "17 QPR 3 Beta 4")
                 Text(
-                    text = info.fullName,
+                    text = info.fullName.removePrefix("Android "),
                     style = MaterialTheme.typography.displayLarge,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
