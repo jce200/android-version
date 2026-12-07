@@ -244,6 +244,16 @@ class VersionCatalogTest {
     }
 
     @Test
+    fun `Android 18 beta with lagging SDK_INT 37 but DAIFUKU codename and DP21 build`() {
+        // Real-world daifuku beta: SDK_INT=37, RELEASE="17", preview string "17 dev",
+        // but CODENAME=DAIFUKU and build DP21.x — must still show Android 18.
+        assertEquals(
+            "Android 18 Beta 1",
+            VersionCatalog.fullName(37, "17", "DAIFUKU", "DP21.261120.006", "17 dev", 0, 0),
+        )
+    }
+
+    @Test
     fun `Android 18 unknown DP build falls back to Developer Preview n`() {
         assertEquals(
             "Android 18 Developer Preview 2",

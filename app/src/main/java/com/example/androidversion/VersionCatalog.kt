@@ -96,6 +96,25 @@ object VersionCatalog {
     }
 
     /**
+     * Internal preview codenames -> API level of that major. On previews the codename
+     * is set correctly even when RELEASE / SDK_INT still lag (an Android 18 "daifuku"
+     * beta can report SDK_INT 37 + RELEASE "17" while CODENAME is already DAIFUKU).
+     */
+    private val CODENAME_API: Map<String, Int> = mapOf(
+        "UPSIDEDOWNCAKE" to 34,
+        "VANILLAICECREAM" to 35,
+        "BAKLAVA" to 36,
+        "CINNAMONBUN" to 37,
+        "DAIFUKU" to 38,
+    )
+
+    /** DP-series build IDs -> API major (DP20+ = Android 18 daifuku betas, e.g. DP21.261120.006). */
+    private fun apiFromBuildId(buildId: String): Int? {
+        val n = DP_BUILD.find(buildId)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+        return if (n >= 20) 38 else null
+    }
+
+    /**
      * Marketing version number derived from the API level. On previews the API level
      * is bumped to the new major *before* Build.VERSION.RELEASE is updated, so the
      * API level is the authoritative source for API 29+ (e.g. API 38 -> "18" even
@@ -194,10 +213,12 @@ object VersionCatalog {
         sdkMinor: Int = 0,
         sdkIntFull: Int = 0,
     ): String {
-        // The API level (SDK_INT_FULL major if available) leads RELEASE on previews:
-        // an Android 18 beta runs API 38 while RELEASE / preview strings may still
-        // say "17". So for API 29+ the marketing version comes from the API level.
-        val apiMajor = if (sdkIntFull > 0) sdkIntFull / 100000 else apiLevel
+        // Which major is really installed? Priority: preview codename (set correctly
+        // even when RELEASE/SDK_INT lag on betas) -> build-ID series (DP20+ = API 38)
+        // -> SDK_INT_FULL major -> SDK_INT. For API 29+ the marketing version comes
+        // from that API level, because RELEASE lags on previews ("17" on an 18 beta).
+        val apiMajor = CODENAME_API[codename.uppercase()] ?: apiFromBuildId(buildId)
+            ?: if (sdkIntFull > 0) sdkIntFull / 100000 else apiLevel
         val minor = if (sdkIntFull > 0) {
             (sdkIntFull - apiMajor * 100000).let { if (it in 0..99) it else 0 }
         } else {
