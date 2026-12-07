@@ -115,3 +115,9 @@ It mostly doesn't need to be updated — the OS reports the installed version au
 The embedded tables only add marketing names (desserts/codenames, known build labels). Optionally
 the app could also poll a public feed (endoflife.date API, apilevels.com, Wikipedia) to learn new
 codenames without an app update — not included by default (no network permission needed).
+
+## v1.9.2 — chips follow the resolved version
+
+The API chip shows the resolved API major (38 on an Android 18 beta, not the lagging raw
+SDK_INT 37), and the QPR chip is only shown on stable QPR builds — not on betas/previews.
+Details sheet now also lists raw SDK_INT and the preview/beta label explicitly.

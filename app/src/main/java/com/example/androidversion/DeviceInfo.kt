@@ -32,10 +32,15 @@ data class DeviceInfo(
     val kernel: String,
     val abi: String,
 ) {
-    val fullName: String
-        get() = VersionCatalog.fullName(
+    /** Resolved version info (API level, label, preview flag) — see VersionCatalog.resolve. */
+    val resolved: VersionCatalog.Resolved
+        get() = VersionCatalog.resolve(
             apiLevel, release, codename, buildId, previewDisplay, sdkMinor, sdkIntFull,
         )
+
+    val fullName: String get() = resolved.fullName
+    val resolvedApiMajor: Int get() = resolved.apiMajor
+    val isPreview: Boolean get() = resolved.isPreview
 
     /** Label/value rows shown in the "Details" bottom sheet. */
     val detailRows: List<Pair<String, String>>
@@ -44,11 +49,13 @@ data class DeviceInfo(
             "Build number" to buildId,
             "Build fingerprint" to fingerprint,
             "Incremental" to incremental.ifEmpty { "—" },
-            "API level" to apiLevel.toString(),
-            "Android version" to release,
+            "API level" to resolvedApiMajor.toString(),
+            "SDK_INT (raw)" to apiLevel.toString(),
+            "Android version (RELEASE)" to release,
             "Codename" to codename,
             "Preview display" to (previewDisplay ?: "—"),
-            "QPR (SDK_INT_FULL)" to if (sdkMinor > 0) "QPR $sdkMinor" else "—",
+            "QPR (SDK_INT_FULL)" to if (!isPreview && sdkMinor > 0) "QPR $sdkMinor" else "—",
+            "Preview/beta" to if (isPreview) resolved.label else "—",
             "Security patch" to securityPatch.ifEmpty { "—" },
             "Build type" to buildType,
             "Build tags" to buildTags,

@@ -204,7 +204,17 @@ object VersionCatalog {
      * @param sdkMinor minor release number from Build.VERSION.SDK_INT_FULL (API 37+,
      *                 VERSION_CODES_FULL encoding, e.g. 2 for 37.2 = QPR2), or 0
      */
-    fun fullName(
+    /** Fully resolved version info for display. */
+    data class Resolved(
+        val apiMajor: Int,      // real API major of the installed OS (38 on an Android 18 beta)
+        val minor: Int,         // QPR index from SDK_INT_FULL (0 when unknown/none)
+        val version: String,    // marketing version number, e.g. "18"
+        val label: String,      // "Beta 1", "QPR 3 Beta 4", "Baklava", ... ("" if none)
+        val fullName: String,   // "Android 18 Beta 1"
+        val isPreview: Boolean, // label indicates a beta/preview/dev build
+    )
+
+    fun resolve(
         apiLevel: Int,
         release: String,
         codename: String,
@@ -212,7 +222,7 @@ object VersionCatalog {
         previewDisplay: String? = null,
         sdkMinor: Int = 0,
         sdkIntFull: Int = 0,
-    ): String {
+    ): Resolved {
         // Which major is really installed? Priority: preview codename (set correctly
         // even when RELEASE/SDK_INT lag on betas) -> build-ID series (DP20+ = API 38)
         // -> SDK_INT_FULL major -> SDK_INT. For API 29+ the marketing version comes
@@ -226,6 +236,8 @@ object VersionCatalog {
         }
         val version = marketingVersion(apiMajor) ?: release.ifEmpty { apiLevel.toString() }
 
+        var label = ""
+
         // 1. The OS's own preview string (RELEASE_OR_PREVIEW_DISPLAY, API 36+) gives the
         //    exact label — but only its label part; the number in it can lag on betas,
         //    and a bare "dev" carries no information, so those fall through to the build ID.
@@ -238,21 +250,35 @@ object VersionCatalog {
             )
             if (rest.isNotEmpty() && !rest.equals("dev", ignoreCase = true)
                 && !rest.equals("developer preview", ignoreCase = true)) {
-                return "Android $version $rest"
+                label = rest
             }
         }
 
         // 2. Derive QPR / beta label from the build ID (works for any API level).
-        val label = normalize(buildLabel(buildId, apiMajor))
-        if (label.isNotEmpty()) return "Android $version $label"
+        if (label.isEmpty()) label = normalize(buildLabel(buildId, apiMajor))
 
         // 3. QPR number straight from the OS (SDK_INT_FULL encodes major.minor; minor = QPR n).
-        if (minor in 1..9) return "Android $version QPR $minor"
+        if (label.isEmpty() && minor in 1..9) label = "QPR $minor"
 
         // 4. Plain stable release: dessert name or preview codename.
-        val name = if (codename != "REL") codenameDisplay(codename) else nameForApi(apiMajor)
-        return if (name.isNotEmpty()) "Android $version $name" else "Android $version"
+        if (label.isEmpty()) {
+            label = if (codename != "REL") codenameDisplay(codename) else nameForApi(apiMajor)
+        }
+
+        val full = if (label.isNotEmpty()) "Android $version $label" else "Android $version"
+        val isPreview = Regex("beta|preview|alpha|dev", RegexOption.IGNORE_CASE).containsMatchIn(label)
+        return Resolved(apiMajor, minor, version, label, full, isPreview)
     }
+
+    fun fullName(
+        apiLevel: Int,
+        release: String,
+        codename: String,
+        buildId: String,
+        previewDisplay: String? = null,
+        sdkMinor: Int = 0,
+        sdkIntFull: Int = 0,
+    ): String = resolve(apiLevel, release, codename, buildId, previewDisplay, sdkMinor, sdkIntFull).fullName
 
     /**
      * QPR / beta / preview label derived from the build ID, e.g. "QPR 3 Beta 4",

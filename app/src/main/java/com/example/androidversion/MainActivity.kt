@@ -174,8 +174,10 @@ fun VersionScreen(info: DeviceInfo) {
                 Spacer(Modifier.height(16.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = {}, label = { Text("API ${info.apiLevel}") })
-                    if (info.sdkMinor > 0) {
+                    // Resolved API major (38 on an Android 18 beta), not the lagging raw SDK_INT
+                    AssistChip(onClick = {}, label = { Text("API ${info.resolvedApiMajor}") })
+                    // QPR chip only makes sense on stable QPR builds, not on betas/previews
+                    if (!info.isPreview && info.sdkMinor > 0) {
                         AssistChip(onClick = {}, label = { Text("QPR ${info.sdkMinor}") })
                     }
                     if (info.securityPatch.isNotEmpty()) {

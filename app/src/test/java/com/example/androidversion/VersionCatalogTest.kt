@@ -284,4 +284,36 @@ class VersionCatalogTest {
             VersionCatalog.fullName(37, "17", "REL", "DP11.261030.003", "17 QPR3 Beta 4", 3, 3700003),
         )
     }
+
+    // --- 7. Resolved metadata (chips) ---
+
+    @Test
+    fun `resolve on Android 18 beta - API 38, preview, no QPR`() {
+        val r = VersionCatalog.resolve(37, "17", "DAIFUKU", "DP21.261120.006", "17 dev", 2, 3700002)
+        assertEquals(38, r.apiMajor)
+        assertEquals("18", r.version)
+        assertEquals("Beta 1", r.label)
+        assertEquals("Android 18 Beta 1", r.fullName)
+        assertTrue(r.isPreview)
+    }
+
+    @Test
+    fun `resolve on stable QPR2 - API 37, not preview, QPR label`() {
+        val r = VersionCatalog.resolve(37, "17", "REL", "CP4A.261105.040.A1", null, 2, 3700002)
+        assertEquals(37, r.apiMajor)
+        assertEquals("17", r.version)
+        assertEquals("QPR 2", r.label)
+        assertEquals("Android 17 QPR 2", r.fullName)
+        assertTrue(!r.isPreview)
+    }
+
+    @Test
+    fun `resolve on stable Android 16`() {
+        val r = VersionCatalog.resolve(36, "16", "REL", "UP1A.231005.007", null, 0, 0)
+        assertEquals(36, r.apiMajor)
+        assertEquals("16", r.version)
+        assertEquals("Baklava", r.label)
+        assertEquals("Android 16 Baklava", r.fullName)
+        assertTrue(!r.isPreview)
+    }
 }
