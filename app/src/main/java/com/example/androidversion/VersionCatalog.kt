@@ -62,7 +62,8 @@ object VersionCatalog {
         AndroidRelease(34, 34, "Android 14", 2023, brandColor = 0xFF0B57D0),
         AndroidRelease(35, 35, "Android 15 Vanilla Ice Cream", 2024, brandColor = 0xFF188038),
         AndroidRelease(36, 36, "Android 16 Baklava", 2025, brandColor = 0xFF0B57D0),
-        AndroidRelease(37, 99, "Android 17 Cinnamon Bun", 2026, brandColor = 0xFF8E24AA),
+        AndroidRelease(37, 37, "Android 17 Cinnamon Bun", 2026, brandColor = 0xFF8E24AA),
+        AndroidRelease(38, 99, "Android 18 Daifuku", 2027, brandColor = 0xFFE91E63),
     )
 
     /** The history entry containing [apiLevel], or null if outside the table. */
@@ -90,7 +91,22 @@ object VersionCatalog {
         35 -> "Vanilla Ice Cream"
         36 -> "Baklava"
         37 -> "Cinnamon Bun"
+        38 -> "Daifuku"
         else -> ""
+    }
+
+    /**
+     * Marketing version number derived from the API level. On previews the API level
+     * is bumped to the new major *before* Build.VERSION.RELEASE is updated, so the
+     * API level is the authoritative source for API 29+ (e.g. API 38 -> "18" even
+     * when RELEASE still says "17" on an Android 18 beta). Returns null below API 29,
+     * where RELEASE carries the real number ("4.4", "2.2", ...).
+     */
+    private fun marketingVersion(apiMajor: Int): String? = when {
+        apiMajor in 29..31 -> (apiMajor - 19).toString()   // 29->10, 30->11, 31->12
+        apiMajor == 32 -> "12L"
+        apiMajor >= 33 -> (apiMajor - 20).toString()         // 33->13 ... 38->18, 39->19, ...
+        else -> null
     }
 
     /** Build.VERSION.CODENAME (pre-release builds) -> display name. */
@@ -117,6 +133,7 @@ object VersionCatalog {
         "VANILLAICECREAM" -> "Vanilla Ice Cream"
         "BAKLAVA" -> "Baklava"
         "CINNAMONBUN" -> "Cinnamon Bun"
+        "DAIFUKU" -> "Daifuku"
         else -> codename.replace('_', ' ')
     }
 
@@ -139,6 +156,9 @@ object VersionCatalog {
         "CP3A.260905.009" to "QPR 1",      // QPR1 stable
         "CP3A.261005.005" to "QPR 1",
         "CP4A.261105.040.A1" to "QPR 2",   // QPR2 stable
+        // Android 18 (API 38, codename Daifuku) beta series (DP21)
+        "DP21.261120.004" to "Beta 1",
+        "DP21.261120.006" to "Beta 1",
     )
 
     // CP<n><A> = stable of QPR series (n-2); CP<n><digit> = beta series of QPR (n-2).  e.g. CP4A -> QPR 2 stable, CP41 -> QPR 2 beta
@@ -172,28 +192,44 @@ object VersionCatalog {
         buildId: String,
         previewDisplay: String? = null,
         sdkMinor: Int = 0,
+        sdkIntFull: Int = 0,
     ): String {
-        val version = release.ifEmpty { apiLevel.toString() }
+        // The API level (SDK_INT_FULL major if available) leads RELEASE on previews:
+        // an Android 18 beta runs API 38 while RELEASE / preview strings may still
+        // say "17". So for API 29+ the marketing version comes from the API level.
+        val apiMajor = if (sdkIntFull > 0) sdkIntFull / 100000 else apiLevel
+        val minor = if (sdkIntFull > 0) {
+            (sdkIntFull - apiMajor * 100000).let { if (it in 0..99) it else 0 }
+        } else {
+            sdkMinor
+        }
+        val version = marketingVersion(apiMajor) ?: release.ifEmpty { apiLevel.toString() }
 
-        // 1. The OS's own user-visible preview string wins when present (beta/preview builds).
-        previewDisplay?.takeIf { it.isNotBlank() && it != release }?.let { pd ->
-            val text = normalize(pd.trim())
-            return when {
-                text.startsWith("Android", ignoreCase = true) -> text
-                text.startsWith(version) -> "Android $text"
-                else -> "Android $version $text"
+        // 1. The OS's own preview string (RELEASE_OR_PREVIEW_DISPLAY, API 36+) gives the
+        //    exact label — but only its label part; the number in it can lag on betas,
+        //    and a bare "dev" carries no information, so those fall through to the build ID.
+        previewDisplay?.takeIf { it.isNotBlank() }?.let { pd ->
+            var s = pd.trim()
+            if (s.startsWith("Android", ignoreCase = true)) s = s.removeRange(0, 7).trim()
+            val rest = normalize(
+                s.replace(Regex("^\\d+[A-Za-z]?\\s*"), "")   // drop leading version number
+                    .trim(),
+            )
+            if (rest.isNotEmpty() && !rest.equals("dev", ignoreCase = true)
+                && !rest.equals("developer preview", ignoreCase = true)) {
+                return "Android $version $rest"
             }
         }
 
-        // 2. Derive QPR / beta label from the build ID.
-        val label = normalize(buildLabel(buildId, apiLevel))
+        // 2. Derive QPR / beta label from the build ID (works for any API level).
+        val label = normalize(buildLabel(buildId, apiMajor))
         if (label.isNotEmpty()) return "Android $version $label"
 
         // 3. QPR number straight from the OS (SDK_INT_FULL encodes major.minor; minor = QPR n).
-        if (sdkMinor in 1..9) return "Android $version QPR $sdkMinor"
+        if (minor in 1..9) return "Android $version QPR $minor"
 
-        // 3. Plain stable release: dessert name or preview codename.
-        val name = if (codename != "REL") codenameDisplay(codename) else nameForApi(apiLevel)
+        // 4. Plain stable release: dessert name or preview codename.
+        val name = if (codename != "REL") codenameDisplay(codename) else nameForApi(apiMajor)
         return if (name.isNotEmpty()) "Android $version $name" else "Android $version"
     }
 
@@ -219,7 +255,11 @@ object VersionCatalog {
         }
         DP_BUILD.find(buildId)?.let { m ->
             val n = m.groupValues[1].toInt()
-            return if (n >= 9 && apiLevel == 37) "QPR ${n - 8} Beta" else "Developer Preview $n"
+            return when {
+                apiLevel == 37 && n >= 9 -> "QPR ${n - 8} Beta"      // Android 17 QPR beta series
+                apiLevel >= 38 && n >= 21 -> "Beta ${n - 20}"          // Android 18+ beta series (DP21 = Beta 1)
+                else -> "Developer Preview $n"
+            }
         }
         BP_BUILD.find(buildId)?.let { m ->
             val n = m.groupValues[1].toInt()

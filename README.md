@@ -31,7 +31,20 @@ gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.8.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.9.apk` (keystore: `app/keystore.jks`).
+
+## v1.9 — Android 18 (Daifuku, API 38) support & future-proof version detection
+
+Why the app said "Android 17 dev" on an Android 18 beta: it trusted
+`Build.VERSION.RELEASE` / `RELEASE_OR_PREVIEW_DISPLAY`, which still report "17" on the
+daifuku beta (the trunk label lags), and its version table stopped at API 37.
+
+Fix — the version number now comes from the **API level** (`SDK_INT_FULL` major if present,
+else `SDK_INT`), which Google bumps *first* on previews: API 38 → "Android 18" even when
+RELEASE says "17". Marketing mapping is formula-based past API 38 (API 39 → "19", …), so
+future majors need no table entry. Build-ID parsing is generalized to any API level
+(DP21 → "Beta 1" on Android 18; known DP21 builds mapped), `Daifuku` added to the
+codename/dessert tables, and History now lists Android 18 Daifuku (2027).
 
 ## v1.8 — consistent header
 

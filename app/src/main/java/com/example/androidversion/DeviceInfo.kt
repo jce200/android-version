@@ -15,6 +15,7 @@ data class DeviceInfo(
     val buildId: String,
     val previewDisplay: String?,
     val sdkMinor: Int,
+    val sdkIntFull: Int,
     val securityPatch: String,
     val fingerprint: String,
     val incremental: String,
@@ -32,7 +33,9 @@ data class DeviceInfo(
     val abi: String,
 ) {
     val fullName: String
-        get() = VersionCatalog.fullName(apiLevel, release, codename, buildId, previewDisplay, sdkMinor)
+        get() = VersionCatalog.fullName(
+            apiLevel, release, codename, buildId, previewDisplay, sdkMinor, sdkIntFull,
+        )
 
     /** Label/value rows shown in the "Details" bottom sheet. */
     val detailRows: List<Pair<String, String>>
@@ -73,13 +76,15 @@ data class DeviceInfo(
 
 object DeviceInfoReader {
     fun read(): DeviceInfo {
+        val sdkIntFull = readSdkIntFull()
         return DeviceInfo(
             apiLevel = Build.VERSION.SDK_INT,
             release = Build.VERSION.RELEASE ?: "",
             codename = Build.VERSION.CODENAME,
             buildId = Build.DISPLAY.ifEmpty { Build.ID },
             previewDisplay = readPreviewDisplay(),
-            sdkMinor = readSdkMinor(),
+            sdkIntFull = sdkIntFull,
+            sdkMinor = readSdkMinor(sdkIntFull),
             securityPatch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Build.VERSION.SECURITY_PATCH else "",
             fingerprint = Build.FINGERPRINT,
             incremental = Build.VERSION.INCREMENTAL,
@@ -115,13 +120,25 @@ object DeviceInfoReader {
     }.getOrNull()
 
     /**
-     * Minor release number derived from Build.VERSION.SDK_INT_FULL (API 37+,
-     * VERSION_CODES_FULL encoding: 3700002 = API 37.2 = QPR2). SDK_INT stays 37,
-     * so minor = SDK_INT_FULL - SDK_INT * 100000. Reflection so older devices report 0.
+     * Build.VERSION.SDK_INT_FULL (API 37+, VERSION_CODES_FULL encoding, e.g. 3800001
+     * = API 38.1). The major part (full / 100000) is the API level the OS is really
+     * running — on previews this is bumped before RELEASE is, so it is the most
+     * reliable source for the installed major version. Reflection so older devices
+     * (field absent) report 0.
      */
-    private fun readSdkMinor(): Int = runCatching {
-        val full = Build.VERSION::class.java.getField("SDK_INT_FULL").getInt(null)
-        val minor = full - Build.VERSION.SDK_INT * 100000
-        if (minor in 0..99) minor else 0
+    private fun readSdkIntFull(): Int = runCatching {
+        Build.VERSION::class.java.getField("SDK_INT_FULL").getInt(null)
     }.getOrDefault(0)
+
+    /**
+     * Minor release number derived from SDK_INT_FULL: minor = full - major * 100000
+     * (3700002 = API 37.2 = QPR2). SDK_INT stays at the major level, so this only
+     * works via SDK_INT_FULL.
+     */
+    private fun readSdkMinor(full: Int): Int {
+        if (full <= 0) return 0
+        val major = full / 100000
+        val minor = full - major * 100000
+        return if (minor in 0..99) minor else 0
+    }
 }

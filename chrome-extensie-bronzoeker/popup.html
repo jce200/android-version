@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Echte Bron Zoeker</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Echte Bron Zoeker</h1>
+    <p class="sub">Zoekt alle bron-URLs van afbeeldingen op deze pagina, hoogste resolutie bovenaan.</p>
+  </header>
+
+  <div class="actions">
+    <button id="scanBtn">🔍 Scan deze pagina</button>
+    <button id="copyBestBtn" class="secondary" disabled>⧉ Kopieer beste URL</button>
+  </div>
+
+  <div id="status" class="status">Nog niet gescand.</div>
+
+  <div id="results" class="results"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

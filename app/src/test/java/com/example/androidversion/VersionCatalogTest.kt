@@ -166,12 +166,12 @@ class VersionCatalogTest {
     @Test
     fun `future major version needs no table entry`() {
         assertEquals(
-            "Android 18",
-            VersionCatalog.fullName(38, "18", "REL", "CP6A.270601.001", null, sdkMinor = 0),
+            "Android 20",
+            VersionCatalog.fullName(40, "20", "REL", "CP9A.280601.001", null, sdkMinor = 0),
         )
         assertEquals(
-            "Android 18 QPR 1",
-            VersionCatalog.fullName(38, "18", "REL", "CP7A.270901.001", null, sdkMinor = 1),
+            "Android 20 QPR 1",
+            VersionCatalog.fullName(40, "20", "REL", "CP9B.280901.001", null, sdkMinor = 1),
         )
     }
 
@@ -186,8 +186,8 @@ class VersionCatalogTest {
     // --- 4. Version history table ---
 
     @Test
-    fun `history covers every api level 1 through 37`() {
-        for (api in 1..37) {
+    fun `history covers every api level 1 through 38`() {
+        for (api in 1..38) {
             assertNotNull("no history entry for API $api", VersionCatalog.currentRelease(api))
         }
     }
@@ -199,13 +199,14 @@ class VersionCatalogTest {
         assertEquals("Android 10", VersionCatalog.currentRelease(29)?.name)
         assertEquals("Android 16 Baklava", VersionCatalog.currentRelease(36)?.name)
         assertEquals("Android 17 Cinnamon Bun", VersionCatalog.currentRelease(37)?.name)
-        assertEquals("Android 17 Cinnamon Bun", VersionCatalog.currentRelease(38)?.name)
+        assertEquals("Android 18 Daifuku", VersionCatalog.currentRelease(38)?.name)
+        assertEquals("Android 18 Daifuku", VersionCatalog.currentRelease(40)?.name)
     }
 
     @Test
     fun `history api ranges`() {
         assertEquals(16..18, VersionCatalog.currentRelease(17)?.let { it.minApi..it.maxApi })
-        assertEquals(37..99, VersionCatalog.currentRelease(40)?.let { it.minApi..it.maxApi })
+        assertEquals(38..99, VersionCatalog.currentRelease(40)?.let { it.minApi..it.maxApi })
     }
 
     // --- 5. Per-version logo badges ---
@@ -224,8 +225,53 @@ class VersionCatalogTest {
     fun `badge numbers and brand colors`() {
         assertEquals("10", VersionCatalog.currentRelease(29)?.number)
         assertEquals("17", VersionCatalog.currentRelease(37)?.number)
+        assertEquals("18", VersionCatalog.currentRelease(38)?.number)
         assertEquals(0xFFA4C639, VersionCatalog.currentRelease(1)?.brandColor)
         assertEquals(0xFFD32F2F, VersionCatalog.currentRelease(19)?.brandColor)
         assertEquals(0xFF00897B, VersionCatalog.currentRelease(28)?.brandColor)
+    }
+
+    // --- 6. Android 18 (API 38, Daifuku) and future-proofing ---
+
+    @Test
+    fun `Android 18 Beta 1 - API level wins over stale RELEASE and preview string`() {
+        // On the daifuku beta: SDK_INT=38 (SDK_INT_FULL=3800000), but RELEASE and
+        // RELEASE_OR_PREVIEW_DISPLAY still say "17" / "17 dev".
+        assertEquals(
+            "Android 18 Beta 1",
+            VersionCatalog.fullName(38, "17", "DAIFUKU", "DP21.261120.006", "17 dev", 0, 3800000),
+        )
+    }
+
+    @Test
+    fun `Android 18 unknown DP build falls back to Developer Preview n`() {
+        assertEquals(
+            "Android 18 Developer Preview 2",
+            VersionCatalog.fullName(38, "17", "DAIFUKU", "DP2.270101.001", "17 dev", 0, 3800000),
+        )
+    }
+
+    @Test
+    fun `stable Android 18 shows Daifuku`() {
+        assertEquals(
+            "Android 18 Daifuku",
+            VersionCatalog.fullName(38, "18", "REL", "AP4A.270601.001", null, 0, 3800000),
+        )
+    }
+
+    @Test
+    fun `future API 39 maps to Android 19`() {
+        assertEquals(
+            "Android 19",
+            VersionCatalog.fullName(39, "18", "REL", "XX1.270101.001", null, 0, 3900000),
+        )
+    }
+
+    @Test
+    fun `Android 17 QPR3 Beta 4 still resolves correctly`() {
+        assertEquals(
+            "Android 17 QPR 3 Beta 4",
+            VersionCatalog.fullName(37, "17", "REL", "DP11.261030.003", "17 QPR3 Beta 4", 3, 3700003),
+        )
     }
 }
