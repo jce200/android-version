@@ -8,3 +8,6 @@ local.properties
 # Build outputs
 build/
 app/build/
+
+# unrelated local folder
+chrome-extensie-bronzoeker/
