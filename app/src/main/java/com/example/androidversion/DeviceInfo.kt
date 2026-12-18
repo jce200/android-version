@@ -31,11 +31,13 @@ data class DeviceInfo(
     val baseband: String,
     val kernel: String,
     val abi: String,
+    /** Build ID -> label from Google's release notes (see ReleaseNotesRepository). */
+    val onlineBuilds: Map<String, String> = emptyMap(),
 ) {
     /** Resolved version info (API level, label, preview flag) — see VersionCatalog.resolve. */
     val resolved: VersionCatalog.Resolved
         get() = VersionCatalog.resolve(
-            apiLevel, release, codename, buildId, previewDisplay, sdkMinor, sdkIntFull,
+            apiLevel, release, codename, buildId, previewDisplay, sdkMinor, sdkIntFull, onlineBuilds,
         )
 
     val fullName: String get() = resolved.fullName
@@ -56,6 +58,13 @@ data class DeviceInfo(
             "Preview display" to (previewDisplay ?: "—"),
             "QPR (SDK_INT_FULL)" to if (!isPreview && sdkMinor > 0) "QPR $sdkMinor" else "—",
             "Preview/beta" to if (isPreview) resolved.label else "—",
+            "Label source" to when {
+                !isPreview -> "Android system"
+                buildId in onlineBuilds -> "Android release notes (online)"
+                VersionCatalog.isKnownBuild(buildId) -> "Built-in table"
+                resolved.estimated -> "Estimated from build date"
+                else -> "Build ID pattern"
+            },
             "Security patch" to securityPatch.ifEmpty { "—" },
             "Build type" to buildType,
             "Build tags" to buildTags,
@@ -74,7 +83,7 @@ data class DeviceInfo(
         get() = buildString {
             appendLine("Android version: $fullName")
             appendLine("Build number: $buildId")
-            appendLine("API level: $apiLevel")
+            appendLine("API level: $resolvedApiMajor")
             if (securityPatch.isNotEmpty()) appendLine("Security patch: $securityPatch")
             appendLine("Device: $manufacturer $model ($device)")
             appendLine("Fingerprint: $fingerprint")

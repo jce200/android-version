@@ -52,11 +52,10 @@ class VersionCatalogTest {
     }
 
     @Test
-    fun `other DP11 builds fall back to QPR 3 Beta series`() {
-        assertEquals(
-            "Android 17 QPR 3 Beta",
-            VersionCatalog.fullName(37, "17", "REL", "DP11.261115.001", null),
-        )
+    fun `newer unknown DP11 build is estimated as the next QPR 3 beta`() {
+        val r = VersionCatalog.resolve(37, "17", "REL", "DP11.261115.001", null)
+        assertEquals("Android 17 QPR 3 Beta 5", r.fullName)
+        assertTrue(r.estimated)
     }
 
     @Test
@@ -84,9 +83,9 @@ class VersionCatalogTest {
     }
 
     @Test
-    fun `QPR2 beta series CP41`() {
+    fun `QPR2 beta series CP41 - newer build estimated as next beta`() {
         assertEquals(
-            "Android 17 QPR 2 Beta",
+            "Android 17 QPR 2 Beta 3",
             VersionCatalog.fullName(37, "17", "REL", "CP41.260801.001", null),
         )
     }
@@ -315,5 +314,57 @@ class VersionCatalogTest {
         assertEquals("Baklava", r.label)
         assertEquals("Android 16 Baklava", r.fullName)
         assertTrue(!r.isPreview)
+    }
+
+    // --- 8. Beta number within a series (regression: Beta 2 was shown as Beta 1) ---
+
+    @Test
+    fun `Android 18 Beta 2 is recognized`() {
+        // DP21.261204.009 = Android 18 Beta 2 (17 Dec 2026). The series prefix DP21 is the
+        // same as Beta 1's, so the number must not be derived from "DP21".
+        val r = VersionCatalog.resolve(37, "17", "DAIFUKU", "DP21.261204.009", "17 dev", 0, 0)
+        assertEquals("Android 18 Beta 2", r.fullName)
+        assertTrue(!r.estimated)
+    }
+
+    @Test
+    fun `unknown newer DP21 build is estimated as Beta 3, not Beta 1`() {
+        val r = VersionCatalog.resolve(38, "17", "DAIFUKU", "DP21.270108.005", "17 dev", 0, 3800000)
+        assertEquals("Android 18 Beta 3", r.fullName)
+        assertTrue(r.estimated)
+    }
+
+    @Test
+    fun `respin between two betas keeps the earlier beta number`() {
+        val r = VersionCatalog.resolve(38, "17", "DAIFUKU", "DP21.261127.002", "17 dev", 0, 3800000)
+        assertEquals("Android 18 Beta 1", r.fullName)
+        assertTrue(r.estimated)
+    }
+
+    @Test
+    fun `online release notes override the estimate`() {
+        val online = mapOf("DP21.270108.005" to "Beta 2.1")
+        val r = VersionCatalog.resolve(
+            38, "17", "DAIFUKU", "DP21.270108.005", "17 dev", 0, 3800000, onlineBuilds = online,
+        )
+        assertEquals("Android 18 Beta 2.1", r.fullName)
+        assertTrue(!r.estimated)
+    }
+
+    @Test
+    fun `online builds also feed the estimate for even newer builds`() {
+        val online = mapOf("DP21.270115.003" to "Beta 3")
+        assertEquals(
+            "Android 18 Beta 4",
+            VersionCatalog.fullName(38, "17", "DAIFUKU", "DP21.270205.001", "17 dev", 0, 3800000, online),
+        )
+    }
+
+    @Test
+    fun `unknown beta series of a future major shows Beta without a wrong number`() {
+        assertEquals(
+            "Android 19 Beta",
+            VersionCatalog.fullName(39, "18", "REL", "DP31.271120.004", null, 0, 3900000),
+        )
     }
 }

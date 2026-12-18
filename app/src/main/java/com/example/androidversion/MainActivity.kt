@@ -52,6 +52,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,7 +85,28 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun VersionScreen(info: DeviceInfo) {
+fun VersionScreen(deviceInfo: DeviceInfo) {
+    val appContext = LocalContext.current
+    val repo = remember { ReleaseNotesRepository(appContext) }
+    // Beta labels from Google's release notes: cached copy first, refreshed online below
+    var onlineBuilds by remember { mutableStateOf(repo.cached()) }
+    var lookup by remember { mutableStateOf(LookupState.IDLE) }
+    val info = deviceInfo.copy(onlineBuilds = onlineBuilds)
+
+    LaunchedEffect(Unit) {
+        val r = info.resolved
+        // Only betas/previews need it; stable builds are labeled by the OS itself
+        if (!r.isPreview) return@LaunchedEffect
+        lookup = LookupState.CHECKING
+        val fresh = repo.refresh(r.version, r.label)
+        if (fresh != null) onlineBuilds = fresh
+        lookup = when {
+            fresh == null -> LookupState.OFFLINE
+            info.buildId in fresh -> LookupState.CONFIRMED
+            else -> LookupState.NOT_LISTED
+        }
+    }
+
     val dark = isSystemInDarkTheme()
     val dynamic = rememberDynamicColorScheme(dark)
     MaterialExpressiveTheme(colorScheme = dynamic ?: if (dark) darkColorScheme() else null) {
@@ -185,6 +207,27 @@ fun VersionScreen(info: DeviceInfo) {
                     }
                 }
 
+                // Where the beta label comes from (only relevant on betas/previews)
+                if (info.isPreview) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = when {
+                            info.buildId in info.onlineBuilds && lookup != LookupState.CHECKING ->
+                                "Confirmed by Android release notes"
+                            lookup == LookupState.CHECKING -> "Checking Android release notes…"
+                            info.resolved.estimated && lookup == LookupState.OFFLINE ->
+                                "Beta number estimated — release notes unreachable"
+                            info.resolved.estimated ->
+                                "Beta number estimated — build not in release notes yet"
+                            lookup == LookupState.OFFLINE -> "Release notes unreachable (offline?)"
+                            else -> ""
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
                 Spacer(Modifier.height(28.dp))
 
                 Button(
@@ -264,7 +307,7 @@ fun VersionScreen(info: DeviceInfo) {
         }
 
         if (showHistory) {
-            val current = VersionCatalog.currentRelease(info.apiLevel)
+            val current = VersionCatalog.currentRelease(info.resolvedApiMajor)
             ModalBottomSheet(
                 onDismissRequest = { showHistory = false },
                 sheetState = historySheetState,
@@ -314,6 +357,9 @@ fun VersionScreen(info: DeviceInfo) {
         }
     }
 }
+
+/** Progress of the online release-notes lookup. */
+private enum class LookupState { IDLE, CHECKING, CONFIRMED, NOT_LISTED, OFFLINE }
 
 /**
  * Wallpaper ("dynamic") color scheme from the system accent colors, Android 12+.
