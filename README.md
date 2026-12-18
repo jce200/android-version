@@ -25,13 +25,13 @@ through 17 Cinnamon Bun (API 37) is covered, including dessert and preview coden
 
 ```bash
 gradle :app:assembleRelease        # signed release APK
-gradle :app:testDebugUnitTest      # version-name unit tests (17 tests)
+gradle :app:testDebugUnitTest      # version-name + release-notes unit tests (46 tests)
 ```
 
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.9.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.10.apk` (keystore: `app/keystore.jks`).
 
 ## v1.9 — Android 18 (Daifuku, API 38) support & future-proof version detection
 
@@ -105,16 +105,33 @@ real check happens.
 
 ## How it knows about new versions
 
-It mostly doesn't need to be updated — the OS reports the installed version authoritatively:
+- `SDK_INT` / `SDK_INT_FULL` / `CODENAME` / the build-ID series → the major version (the
+  highest of these wins, because on previews they only ever lag *behind*).
+- `SDK_INT_FULL` (API 37+) → exact QPR number on stable QPR builds.
+- **Beta numbers** are *not* exposed by Android anywhere, and the build-ID prefix is the
+  same for every beta of a cycle (Beta 1 = `DP21.261120.006`, Beta 2 = `DP21.261204.009`).
+  So the app looks them up in **Google's official release notes**
+  (`developer.android.com/about/versions/<N>/release-notes`, plus `/qpr<n>/` for QPR
+  betas) on every start while a beta is installed, and caches the build → label map.
+  Offline, it falls back to a built-in table, then to an estimate from the build date
+  (a build newer than every known beta of its series = next beta, shown as
+  "estimated" in the UI).
 
-- `Build.VERSION.RELEASE` / `SDK_INT` → major version number (a future "Android 18" shows correctly with zero app changes)
-- `Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY` (API 36+) → exact beta label, e.g. "17 QPR3 Beta 4"
-- `Build.VERSION.SDK_INT_FULL` (API 37+, `VERSION_CODES_FULL` encoding, e.g. 3700002 = 37.2) → exact QPR number on stable QPR builds
-- `Build.DISPLAY` / `Build.ID` → exact build number; `SECURITY_PATCH` → patch date
+## v1.10 — new betas are recognized without an app update
 
-The embedded tables only add marketing names (desserts/codenames, known build labels). Optionally
-the app could also poll a public feed (endoflife.date API, apilevels.com, Wikipedia) to learn new
-codenames without an app update — not included by default (no network permission needed).
+Bug: after updating to **Android 18 Beta 2** (`DP21.261204.009`) the app still said
+"Beta 1". It computed the beta number from the build prefix (`DP21` → Beta 1), but Google
+keeps that prefix for *all* betas of a cycle; only the date part changes. And the app never
+fetched anything, so it could only know builds that were hard-coded.
+
+Fix:
+- Beta labels now come from Google's release notes, downloaded at app start (INTERNET
+  permission added; only that public page is fetched) and cached for offline use.
+- Built-in table updated with Beta 2; unknown builds are estimated from the build date
+  relative to the known builds of the same series, and marked as estimated.
+- A line under the chips shows the source: "Confirmed by Android release notes",
+  "Checking…", or "Beta number estimated…". Details has a "Label source" row.
+- History's "Installed" badge and the Share text use the resolved API level.
 
 ## v1.9.2 — chips follow the resolved version
 

@@ -175,10 +175,56 @@ object VersionCatalog {
         "CP3A.260905.009" to "QPR 1",      // QPR1 stable
         "CP3A.261005.005" to "QPR 1",
         "CP4A.261105.040.A1" to "QPR 2",   // QPR2 stable
-        // Android 18 (API 38, codename Daifuku) beta series (DP21)
+        // Android 18 (API 38, codename Daifuku) beta series (DP21). NOTE: Google keeps
+        // the same series prefix (DP21) for every beta of a cycle — only the date part
+        // changes — so the beta number can NOT be derived from "DP21" itself.
         "DP21.261120.004" to "Beta 1",
-        "DP21.261120.006" to "Beta 1",
+        "DP21.261120.006" to "Beta 1",      // Beta 1, 3 Dec 2026
+        "DP21.261204.009" to "Beta 2",      // Beta 2, 17 Dec 2026
     )
+
+    /** Builds known offline (for display in Details: is the label confirmed?). */
+    fun isKnownBuild(buildId: String): Boolean = buildId in KNOWN_BUILDS
+
+    /** Label + whether it was estimated (not confirmed by a table / the release notes). */
+    data class BuildLabel(val label: String, val estimated: Boolean)
+
+    private val BETA_LABEL = Regex("^(.*?Beta) (\\d+)(?:\\.\\d+)?$")
+
+    /**
+     * Estimates the label of a build that is not in any table, from the other known
+     * builds of the same series (e.g. all "DP21.*"). The middle part of a build ID is
+     * its date (YYMMDD), so builds can be ordered:
+     *  - newer than every known build of the series -> next beta (estimated)
+     *  - otherwise -> same label as the newest known build on or before its date
+     *    (a respin/hotfix of that beta)
+     * Returns null when the series has no known betas.
+     */
+    private fun estimateFromSeries(buildId: String, known: Map<String, String>): BuildLabel? {
+        val prefix = buildId.substringBefore('.', "")
+        val date = buildDate(buildId) ?: return null
+        if (prefix.isEmpty()) return null
+        val series = known.mapNotNull { (id, label) ->
+            if (id.substringBefore('.', "") != prefix) return@mapNotNull null
+            val d = buildDate(id) ?: return@mapNotNull null
+            val m = BETA_LABEL.find(label) ?: return@mapNotNull null
+            Triple(d, m.groupValues[1], m.groupValues[2].toInt())
+        }
+        if (series.isEmpty()) return null
+        val newest = series.maxWith(compareBy({ it.first }, { it.third }))
+        if (date > newest.first) {
+            val next = series.maxOf { it.third } + 1
+            return BuildLabel("${newest.second} $next", estimated = true)
+        }
+        val before = series.filter { it.first <= date }.maxWithOrNull(compareBy({ it.first }, { it.third }))
+            ?: return null
+        val label = "${before.second} ${before.third}"
+        return BuildLabel(label, estimated = before.first != date)
+    }
+
+    /** YYMMDD date part of a build ID ("DP21.261204.009" -> 261204), or null. */
+    private fun buildDate(buildId: String): Int? =
+        buildId.split('.').getOrNull(1)?.takeIf { it.length == 6 }?.toIntOrNull()
 
     // CP<n><A> = stable of QPR series (n-2); CP<n><digit> = beta series of QPR (n-2).  e.g. CP4A -> QPR 2 stable, CP41 -> QPR 2 beta
     private val CP_BUILD = Regex("^CP(\\d)([A-Z]|\\d)?\\.")
@@ -212,6 +258,9 @@ object VersionCatalog {
         val label: String,      // "Beta 1", "QPR 3 Beta 4", "Baklava", ... ("" if none)
         val fullName: String,   // "Android 18 Beta 1"
         val isPreview: Boolean, // label indicates a beta/preview/dev build
+        /** True when the beta number is a guess (build not in the built-in table nor in
+         *  the downloaded release notes). */
+        val estimated: Boolean = false,
     )
 
     fun resolve(
@@ -222,13 +271,20 @@ object VersionCatalog {
         previewDisplay: String? = null,
         sdkMinor: Int = 0,
         sdkIntFull: Int = 0,
+        onlineBuilds: Map<String, String> = emptyMap(),
     ): Resolved {
         // Which major is really installed? Priority: preview codename (set correctly
         // even when RELEASE/SDK_INT lag on betas) -> build-ID series (DP20+ = API 38)
         // -> SDK_INT_FULL major -> SDK_INT. For API 29+ the marketing version comes
         // from that API level, because RELEASE lags on previews ("17" on an 18 beta).
-        val apiMajor = CODENAME_API[codename.uppercase()] ?: apiFromBuildId(buildId)
-            ?: if (sdkIntFull > 0) sdkIntFull / 100000 else apiLevel
+        // The values only ever lag *behind* on previews, never ahead, so the highest
+        // available hint wins (a DP2x build on an API 39 system is not Android 18).
+        val apiMajor = listOfNotNull(
+            CODENAME_API[codename.uppercase()],
+            apiFromBuildId(buildId),
+            sdkIntFull.takeIf { it > 0 }?.div(100000),
+            apiLevel,
+        ).max()
         val minor = if (sdkIntFull > 0) {
             (sdkIntFull - apiMajor * 100000).let { if (it in 0..99) it else 0 }
         } else {
@@ -237,6 +293,7 @@ object VersionCatalog {
         val version = marketingVersion(apiMajor) ?: release.ifEmpty { apiLevel.toString() }
 
         var label = ""
+        var estimated = false
 
         // 1. The OS's own preview string (RELEASE_OR_PREVIEW_DISPLAY, API 36+) gives the
         //    exact label — but only its label part; the number in it can lag on betas,
@@ -255,7 +312,11 @@ object VersionCatalog {
         }
 
         // 2. Derive QPR / beta label from the build ID (works for any API level).
-        if (label.isEmpty()) label = normalize(buildLabel(buildId, apiMajor))
+        if (label.isEmpty()) {
+            val bl = labelFor(buildId, apiMajor, onlineBuilds)
+            label = normalize(bl.label)
+            estimated = bl.estimated
+        }
 
         // 3. QPR number straight from the OS (SDK_INT_FULL encodes major.minor; minor = QPR n).
         if (label.isEmpty() && minor in 1..9) label = "QPR $minor"
@@ -267,7 +328,7 @@ object VersionCatalog {
 
         val full = if (label.isNotEmpty()) "Android $version $label" else "Android $version"
         val isPreview = Regex("beta|preview|alpha|dev", RegexOption.IGNORE_CASE).containsMatchIn(label)
-        return Resolved(apiMajor, minor, version, label, full, isPreview)
+        return Resolved(apiMajor, minor, version, label, full, isPreview, estimated && isPreview)
     }
 
     fun fullName(
@@ -278,7 +339,10 @@ object VersionCatalog {
         previewDisplay: String? = null,
         sdkMinor: Int = 0,
         sdkIntFull: Int = 0,
-    ): String = resolve(apiLevel, release, codename, buildId, previewDisplay, sdkMinor, sdkIntFull).fullName
+        onlineBuilds: Map<String, String> = emptyMap(),
+    ): String = resolve(
+        apiLevel, release, codename, buildId, previewDisplay, sdkMinor, sdkIntFull, onlineBuilds,
+    ).fullName
 
     /**
      * QPR / beta / preview label derived from the build ID, e.g. "QPR 3 Beta 4",
@@ -288,10 +352,30 @@ object VersionCatalog {
      * only applied when [apiLevel] is 37; other majors fall through to the OS-provided
      * sdkMinor / dessert paths.
      */
-    fun buildLabel(buildId: String, apiLevel: Int = 37): String {
-        if (buildId.isBlank()) return ""
-        KNOWN_BUILDS[buildId]?.let { return it }
+    fun buildLabel(
+        buildId: String,
+        apiLevel: Int = 37,
+        onlineBuilds: Map<String, String> = emptyMap(),
+    ): String = labelFor(buildId, apiLevel, onlineBuilds).label
 
+    /**
+     * Label for a build ID. Priority: release notes downloaded from developer.android.com
+     * ([onlineBuilds], always up to date) -> built-in table -> estimate from the other
+     * known builds of the same series -> generic series pattern.
+     */
+    fun labelFor(
+        buildId: String,
+        apiLevel: Int = 37,
+        onlineBuilds: Map<String, String> = emptyMap(),
+    ): BuildLabel {
+        if (buildId.isBlank()) return BuildLabel("", false)
+        onlineBuilds[buildId]?.let { return BuildLabel(it, false) }
+        KNOWN_BUILDS[buildId]?.let { return BuildLabel(it, false) }
+        estimateFromSeries(buildId, KNOWN_BUILDS + onlineBuilds)?.let { return it }
+        return BuildLabel(patternLabel(buildId, apiLevel), false)
+    }
+
+    private fun patternLabel(buildId: String, apiLevel: Int): String {
         CP_BUILD.find(buildId)?.let { m ->
             if (apiLevel != 37) return ""
             val series = m.groupValues[1].toInt()
@@ -304,7 +388,9 @@ object VersionCatalog {
             val n = m.groupValues[1].toInt()
             return when {
                 apiLevel == 37 && n >= 9 -> "QPR ${n - 8} Beta"      // Android 17 QPR beta series
-                apiLevel >= 38 && n >= 21 -> "Beta ${n - 20}"          // Android 18+ beta series (DP21 = Beta 1)
+                // Android 18+ beta series: every beta of a cycle shares the prefix
+                // (DP21 = Beta 1, 2, 3, ...), so the number is unknown here
+                apiLevel >= 38 && n >= 21 -> "Beta"
                 else -> "Developer Preview $n"
             }
         }
