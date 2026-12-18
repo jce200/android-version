@@ -31,7 +31,7 @@ gradle :app:testDebugUnitTest      # version-name + release-notes unit tests (46
 Toolchain: AGP 9.5.1, Gradle 9.9.1, Kotlin 2.5.0-RC, Compose BOM 2026.09.00,
 material3 1.5.0-rc01 (`MaterialExpressiveTheme`). compileSdk 37, minSdk 26, targetSdk 37.
 
-Signed release APK: `Android-Version-1.9.apk` (keystore: `app/keystore.jks`).
+Signed release APK: `Android-Version-1.10.apk` (keystore: `app/keystore.jks`).
 
 ## v1.9 — Android 18 (Daifuku, API 38) support & future-proof version detection
 
